@@ -18,6 +18,15 @@
     }
   },
   "$defs": {
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
     "component": {
       "type": "object",
       "required": [
@@ -77,6 +86,9 @@
         "website": {
           "type": "string",
           "pattern": "^https?://"
+        },
+        "sources": {
+          "$ref": "#/$defs/sources"
         },
         "spool_types": {
           "type": "array",
@@ -147,6 +159,9 @@
         "barcode": {
           "type": "string",
           "minLength": 1
+        },
+        "sources": {
+          "$ref": "#/$defs/sources"
         },
         "diameter_mm": {
           "type": "number",

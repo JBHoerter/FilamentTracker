@@ -18,17 +18,16 @@ export const input = (name: string, options = '') => '<input name="' + name + '"
 export const option = (value: string, name: string, selected?: string) =>
   '<option value="' + escape(value) + '"' + (selected === value ? ' selected' : '') + '>' + escape(name) + '</option>';
 export const select = (name: string, options: string, attrs = '') => '<select name="' + name + '" ' + attrs + '>' + options + '</select>';
-export const heading = (kicker: string, title: string, subtitle: string, actions = '') =>
-  '<header class="page-heading"><div><p class="eyebrow">' + kicker + '</p><h1>' + title +
-  '</h1><p class="lede">' + subtitle + '</p></div>' + (actions ? '<div class="heading-actions">' + actions + '</div>' : '') + '</header>';
-export const empty = (title: string, caption: string, actions = '') =>
+export const heading = (title: string, actions = '') =>
+  '<header class="page-heading"><h1>' + title +
+  '</h1>' + (actions ? '<div class="heading-actions">' + actions + '</div>' : '') + '</header>';
+export const empty = (title: string, actions = '') =>
   '<div class="empty"><span class="empty-icon">' + icon('spool') + '</span><h3>' + title +
-  '</h3><p>' + caption + '</p>' + actions + '</div>';
+  '</h3>' + actions + '</div>';
 export const nav = (view: string, caption: string, classes = 'button secondary') =>
   '<a class="' + classes + '" href="#' + view + '">' + caption + '</a>';
-export const card = (title: string, subtitle: string, content: string, classes = '') =>
-  '<section class="card ' + classes + '"><header class="card-heading"><h2>' + title + '</h2>' +
-  (subtitle ? '<p>' + subtitle + '</p>' : '') + '</header>' + content + '</section>';
+export const card = (title: string, content: string, classes = '') =>
+  '<section class="card ' + classes + '"><header class="card-heading"><h2>' + title + '</h2></header>' + content + '</section>';
 export const componentsText = (items: Component[]) => items.map(item => item.name + ': ' + item.weight_g).join('\n');
 export function parseComponents(text: string): Component[] {
   return text.split('\n').filter(line => line.trim()).map(line => {

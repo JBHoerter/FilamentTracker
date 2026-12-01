@@ -39,20 +39,14 @@ const sideLink = (view: string, name: string, glyph: Parameters<typeof icon>[0])
   (linkClass(view).endsWith(' selected') ? ' aria-current="page"' : '') + '>' + icon(glyph) + '<span>' + name + '</span></a>';
 
 function authPage(signUp: boolean) {
-  return '<section class="welcome"><div class="welcome-intro"><div class="welcome-content"><span class="welcome-tag">' +
-    icon('spool') + ' FILAMENT TRACKER</span><h1>Know what’s<br>on your <em>spool.</em></h1>' +
-    '<p>Track individual filament rolls, what’s loaded in your ACE, and how much you have left.</p>' +
-    '<div class="welcome-features"><span>' + icon('boxes') + ' Any manufacturer</span><span>' +
-    icon('lock') + ' End-to-end encrypted</span></div></div><div class="spool-art" aria-hidden="true"><div><div></div></div></div></div>' +
-    '<div class="auth-panel"><p class="eyebrow">PRIVATE WORKSPACE</p><h2>' + (signUp ? 'Create an account' : 'Sign in') + '</h2>' +
-    '<p>' + (signUp ? 'No email needed. Save your password somewhere safe — we can’t recover it.' : 'Unlock your inventory on this device.') + '</p>' +
+  return '<section class="card auth-panel"><h1>' + (signUp ? 'Create an account' : 'Sign in') + '</h1>' +
+    (signUp ? '<p class="notice">Save your password. It cannot be recovered.</p>' : '') +
     (!globalThis.isSecureContext ? '<div class="notice error">Open this app over HTTPS or localhost to use client-side encryption.</div>' : '') +
     '<form id="' + (signUp ? 'register' : 'login') + '" class="auth-form">' +
-    field('Username', input('username', 'required autocomplete="username" minlength="3" maxlength="32" pattern="[a-zA-Z0-9_.\\-]{3,32}" placeholder="Your username"')) +
-    field('Password', input('password', 'required type="password" autocomplete="' + (signUp ? 'new-password" minlength="12"' : 'current-password"') + ' placeholder="Your password"')) +
+    field('Username', input('username', 'required autocomplete="username" minlength="3" maxlength="32" pattern="[a-zA-Z0-9_.\\-]{3,32}"')) +
+    field('Password', input('password', 'required type="password" autocomplete="' + (signUp ? 'new-password" minlength="12"' : 'current-password"'))) +
     '<button class="button primary">' + (signUp ? 'Create account' : 'Sign in') + ' ' + icon('arrow') + '</button></form>' +
-    '<p class="auth-switch">' + (signUp ? 'Already have an account? ' + nav('login', 'Sign in', 'text-link') : 'New here? ' + nav('register', 'Create an account', 'text-link')) + '</p>' +
-    '<div class="auth-public">' + nav('catalogue', 'Browse the public vendor catalogue ' + icon('arrow'), 'text-link') + '</div></div></section>';
+    (signUp ? nav('login', 'Sign in', 'text-link') : nav('register', 'Create an account', 'text-link')) + '</section>';
 }
 
 function selectedProduct() {
@@ -86,15 +80,15 @@ function render() {
   root.innerHTML = '<a class="skip" href="#main" data-action="skip">Skip to content</a><div class="layout">' +
     '<aside class="sidebar"><a class="brand" href="' + (unlocked ? '#dashboard' : '#login') + '"><span class="brand-icon">' +
     icon('spool') + '</span><span>Filament<span class="brand-sub">TRACKER</span></span></a>' +
-    '<div class="nav-wrap"><p class="nav-label">WORKSPACE</p><nav aria-label="Primary">' +
+    '<nav aria-label="Primary">' +
     (unlocked ? routes.map(([route, name, glyph]) => sideLink(route, name, glyph)).join('') :
-      sideLink('login', 'Sign in', 'user') + sideLink('catalogue', 'Vendor catalogue', 'catalogue')) + '</nav></div>' +
-    '<div class="sidebar-bottom"><div class="private-note">' + icon('lock') + '<div><strong>Private by design</strong><small>End-to-end encrypted</small></div></div>' +
+      sideLink('login', 'Sign in', 'user') + sideLink('catalogue', 'Vendor catalogue', 'catalogue')) + '</nav>' +
+    '<div class="sidebar-bottom">' +
     (unlocked ? sideLink('account', e(unlocked.account.username), 'user') +
       '<button class="side-link" data-action="logout">' + icon('logout') + '<span>Sign out</span></button>' : '') + '</div></aside>' +
-    '<main id="main" tabindex="-1"><div class="topbar"><span><i></i> FILAMENT WORKSPACE</span>' +
-    (unlocked ? '<button class="top-action" data-action="refresh">' + icon('refresh') + ' <span>Sync inventory</span></button>' :
-      nav('catalogue', 'Public catalogue ' + icon('arrow'), 'top-action')) + '</div><div class="page">' +
+    '<main id="main" tabindex="-1">' +
+    (unlocked ? '<div class="topbar"><button class="top-action" data-action="refresh">' + icon('refresh') +
+      ' <span>Sync inventory</span></button></div>' : '') + '<div class="page">' +
     '<div id="feedback" role="status"' + (banner ? ' class="notice"' : ' hidden') + '>' + e(banner) + '</div>' +
     content + '</div><footer>Filament Tracker <span>·</span> <a href="https://github.com/JBHoerter/FilamentTracker">Open source</a>' +
     ' <span>·</span> <a href="https://github.com/JBHoerter/FilamentTracker/blob/main/docs/privacy.md">Privacy</a></footer></main></div>';

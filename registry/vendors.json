@@ -5,6 +5,10 @@
       "id": "sunlu",
       "name": "SUNLU",
       "website": "https://www.sunlu.com",
+      "sources": [
+        "Filament Tracker specification v0.5, §4: SUNLU vendor and spool configuration example",
+        "Filament Tracker specification v0.5, §6: reference tare measurements (23 g cardboard ring, 187 g reusable spool)"
+      ],
       "spool_types": [
         {
           "id": "refill-1kg",
@@ -31,6 +35,9 @@
       "products": [
         {
           "id": "high-speed-pla-plus-white",
+          "sources": [
+            "Filament Tracker specification v0.5, §4: sample product specifications, barcode, and print profiles; not independently verified"
+          ],
           "material": "PLA+",
           "variant": "High Speed",
           "color": "White",
@@ -77,6 +84,9 @@
         },
         {
           "id": "refill-pla-plus-white",
+          "sources": [
+            "Filament Tracker specification v0.5, §4: sample product specifications, barcode, and print profiles; not independently verified"
+          ],
           "material": "PLA+",
           "variant": "Refill",
           "color": "White",

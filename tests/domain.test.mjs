@@ -7,6 +7,7 @@ import {
   measurements, recordEvent, snapshotProduct,
 } from '../frontend/src/domain.ts';
 import { decodeVault, encodeVault } from '../frontend/src/serialization.ts';
+import { analyticsView, dashboard, rollView } from '../frontend/src/views.ts';
 
 const load = async path => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
 const registry = await load('../registry/vendors.json');
@@ -37,6 +38,30 @@ test('registry snapshots survive registry changes and barcode matching keeps ven
   assert.equal(privateProduct.tare_components[0].weight_g, 23);
   assert.deepEqual(findBarcodes(copy, [privateProduct], product.barcode).public.map(entry => entry.vendor.id), ['sunlu', 'another']);
   assert.equal(findBarcodes(copy, [privateProduct], product.barcode).private.length, 1);
+});
+
+test('a correction replaces the previous weight in history and recomputes consumption', () => {
+  const vault = emptyVault();
+  vault.products.push({ id: 'product', manufacturer: 'Maker', material: 'PLA', tare_components: [] });
+  addRoll(vault, { id: 'roll', product_id: 'product', purchased_on: '2026-01-01', packaging: 'spool',
+    initial_g: 1000, tare_components: [] });
+  const event = (day, action) => recordEvent(vault, 'roll', action, '2026-01-0' + day + 'T00:00:00.000Z');
+  assert.throws(() => event(2, { type: 'CORRECTED', gross_g: 950 }), /No measurement/);
+  event(2, { type: 'WEIGHED', gross_g: 900 });
+  event(3, { type: 'SPOOL_CHANGED', tare_components: [{ name: 'Reusable spool', weight_g: 200 }] });
+  event(4, { type: 'CORRECTED', gross_g: 950 });
+  assert.equal(inventory(vault)[0].remaining, 950);
+  assert.equal(inventory(vault, '2026-01-03T23:59:59.999Z')[0].remaining, 900);
+  event(5, { type: 'WEIGHED', gross_g: 1100 });
+  const [row] = inventory(vault);
+  assert.deepEqual(measurements(row.timeline).map(weight => [weight.timestamp.slice(0, 10), weight.tare, weight.remaining, weight.corrected]),
+    [['2026-01-02', 0, 950, true], ['2026-01-05', 200, 900, false]]);
+  assert.deepEqual(consumption(row).values.map(value => [value.timestamp.slice(0, 10), value.grams, value.estimated]),
+    [['2026-01-02', 50, true], ['2026-01-05', 50, false]]);
+  assert.ok(row.timeline.some(item => item.type === 'CORRECTED'));
+  assert.match(rollView(vault, 'roll', false), /<small>Corrected<\/small><\/td><td>950 g/);
+  assert.match(analyticsView(vault, 'material'), /<li>PLA<strong>100 g<\/strong>/);
+  assert.match(dashboard(vault), /<header class="page-heading"><h1>Inventory overview<\/h1><div class="heading-actions">/);
 });
 
 test('tare snapshots, unknown weights, ACE exchanges, consuming and historical inventory', () => {

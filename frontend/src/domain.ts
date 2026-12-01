@@ -5,9 +5,9 @@ export interface ProductSpecs {
   material?: string; variant?: string; color?: string; color_hex?: string; barcode?: string;
   diameter_mm?: number; nominal_weight_g?: number; bed_temperature_c?: Range; print_profiles?: Profile[];
 }
-export interface RegistryProduct extends ProductSpecs { id: string; spool_type_id?: string }
+export interface RegistryProduct extends ProductSpecs { id: string; spool_type_id?: string; sources?: string[] }
 export interface SpoolType { id: string; name?: string; nominal_weight_g?: number; components?: Component[] }
-export interface Vendor { id: string; name: string; website?: string; products?: RegistryProduct[]; spool_types?: SpoolType[] }
+export interface Vendor { id: string; name: string; website?: string; products?: RegistryProduct[]; spool_types?: SpoolType[]; sources?: string[] }
 export interface Registry { schema_version: 1; vendors: Vendor[] }
 export interface Product extends ProductSpecs {
   id: string; manufacturer: string; material: string;
@@ -34,7 +34,7 @@ export const sumTare = (components: Component[]) => components.reduce((total, c)
 export const uuid = () => crypto.randomUUID();
 
 export function snapshotProduct(vendor: Vendor, product: RegistryProduct): Product {
-  const { id, spool_type_id, ...specs } = product;
+  const { id, spool_type_id, sources: _sources, ...specs } = product;
   return {
     ...structuredClone(specs), id: uuid(), manufacturer: vendor.name, material: product.material ?? 'Unknown',
     registry: { vendor_id: vendor.id, product_id: id },
@@ -65,6 +65,7 @@ export function history(vault: Vault, rollId: string, until?: string): Inventory
 }
 
 export function rollState(roll: Roll, events: InventoryEvent[]) {
+  const weights = effectiveMeasurements(events);
   let status: RollStatus = 'unopened';
   let slot: number | undefined;
   let loadedAt: string | undefined;
@@ -74,6 +75,8 @@ export function rollState(roll: Roll, events: InventoryEvent[]) {
   let components = roll.tare_components;
   let spool: string | undefined;
   for (const event of events) {
+    const weight = weights.get(event);
+    if (event.type === 'CORRECTED' && !weight) continue;
     if (event.type === 'LOADED') {
       status = 'loaded'; slot = event.slot; loadedAt = event.timestamp;
     } else if (event.type === 'UNLOADED' || event.type === 'DEPLETED' || event.type === 'DISCARDED') {
@@ -86,9 +89,9 @@ export function rollState(roll: Roll, events: InventoryEvent[]) {
       components = event.tare_components;
       spool = event.reusable_spool_id;
     }
-    if (event.gross_g !== undefined && event.tare_g !== undefined) {
-      lastGross = event.gross_g;
-      remaining = Math.max(0, event.gross_g - event.tare_g);
+    if (weight) {
+      lastGross = weight.gross;
+      remaining = weight.remaining;
       kind = 'measured';
     }
     if (event.type === 'DEPLETED') {
@@ -140,12 +143,16 @@ export function recordEvent(vault: Vault, rollId: string, action: Action, timest
   if (action.type === 'PURCHASED') throw new Error('Use roll registration for purchases.');
   if (action.type === 'LOADED' && (!Number.isInteger(action.slot) || action.slot! < 1 || action.slot! > 4)) throw new Error('Choose an ACE slot.');
   if (action.type === 'UNLOADED' && row.slot === undefined) throw new Error('This roll is not loaded.');
-  if (action.type === 'WEIGHED' && action.gross_g === undefined) throw new Error('Enter a gross weight.');
+  if ((action.type === 'WEIGHED' || action.type === 'CORRECTED') && action.gross_g === undefined) {
+    throw new Error('Enter a gross weight.');
+  }
   if (action.reusable_spool_id && (!vault.spools.some(spool => spool.id === action.reusable_spool_id) ||
     rows.some(item => item.roll.id !== rollId && item.spool === action.reusable_spool_id && available(item)))) {
     throw new Error('That reusable spool is already assigned or no longer exists.');
   }
-  const tare = sumTare(action.tare_components ?? row.components);
+  const correctedTare = action.type === 'CORRECTED' ? measurements(row.timeline).at(-1)?.tare : undefined;
+  if (action.type === 'CORRECTED' && correctedTare === undefined) throw new Error('No measurement to correct.');
+  const tare = correctedTare ?? sumTare(action.tare_components ?? row.components);
   if (action.gross_g !== undefined && (!Number.isFinite(action.gross_g) || action.gross_g < tare)) {
     throw new Error('Gross weight must be at least the total tare (' + tare + ' g).');
   }
@@ -166,10 +173,23 @@ export function recordEvent(vault: Vault, rollId: string, action: Action, timest
   append(rollId, { ...action, slot }, action.gross_g === undefined ? undefined : tare);
 }
 
+function effectiveMeasurements(events: InventoryEvent[]) {
+  const weights = new Map<InventoryEvent, { timestamp: string; gross: number; tare: number; remaining: number; corrected: boolean }>();
+  let latest: InventoryEvent | undefined;
+  for (const event of events) {
+    if (event.gross_g === undefined || event.tare_g === undefined) continue;
+    const corrected = event.type === 'CORRECTED';
+    const original = corrected && latest ? latest : event;
+    const tare = weights.get(original)?.tare ?? event.tare_g;
+    weights.set(original, { timestamp: original.timestamp, gross: event.gross_g, tare,
+      remaining: Math.max(0, event.gross_g - tare), corrected });
+    latest = original;
+  }
+  return weights;
+}
+
 export function measurements(events: InventoryEvent[]) {
-  return events.flatMap(event => event.gross_g !== undefined && event.tare_g !== undefined ?
-    [{ timestamp: event.timestamp, gross: event.gross_g, tare: event.tare_g,
-      remaining: Math.max(0, event.gross_g - event.tare_g), corrected: event.type === 'CORRECTED' }] : []);
+  return [...effectiveMeasurements(events).values()];
 }
 
 export function installations(events: InventoryEvent[], now = Date.now()) {
@@ -187,19 +207,19 @@ export function installations(events: InventoryEvent[], now = Date.now()) {
 }
 
 export function consumption(row: InventoryRow) {
+  const weights = effectiveMeasurements(row.timeline);
   const values: { timestamp: string; grams: number; estimated: boolean }[] = [];
   let previous = row.roll.initial_g;
   let measured = false;
   for (const event of row.timeline) {
-    const current = event.type === 'DEPLETED' ? 0 :
-      event.gross_g !== undefined && event.tare_g !== undefined ? Math.max(0, event.gross_g - event.tare_g) : undefined;
+    const current = event.type === 'DEPLETED' ? 0 : weights.get(event)?.remaining;
     if (current === undefined) continue;
-    if (previous !== undefined && previous > current && event.type !== 'CORRECTED') {
+    if (previous !== undefined && previous > current) {
       values.push({ timestamp: event.timestamp, grams: previous - current, estimated: !measured || event.type === 'DEPLETED' });
     }
     previous = current;
     measured = event.type !== 'DEPLETED';
   }
   return { values, incomplete: row.kind === 'unknown' || row.status === 'discarded' ||
-    (row.status !== 'unopened' && row.status !== 'depleted' && measurements(row.timeline).length < 2) };
+    (row.status !== 'unopened' && row.status !== 'depleted' && weights.size < 2) };
 }
