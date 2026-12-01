@@ -1,0 +1,8 @@
+.git
+.github
+backend/target
+frontend/dist
+frontend/node_modules
+data
+**/*.sqlite3*
+.env
