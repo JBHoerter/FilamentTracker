@@ -180,7 +180,7 @@ function effectiveMeasurements(events: InventoryEvent[]) {
     if (event.gross_g === undefined || event.tare_g === undefined) continue;
     const corrected = event.type === 'CORRECTED';
     const original = corrected && latest ? latest : event;
-    const tare = weights.get(original)?.tare ?? event.tare_g;
+    const tare = event.tare_g;
     weights.set(original, { timestamp: original.timestamp, gross: event.gross_g, tare,
       remaining: Math.max(0, event.gross_g - tare), corrected });
     latest = original;

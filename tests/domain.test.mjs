@@ -64,6 +64,25 @@ test('a correction replaces the previous weight in history and recomputes consum
   assert.match(dashboard(vault), /<header class="page-heading"><h1>Inventory overview<\/h1><div class="heading-actions">/);
 });
 
+test('a saved correction uses its own tare after a spool change', () => {
+  const vault = emptyVault();
+  const tare_components = [{ name: 'Spool', weight_g: 200 }];
+  vault.products.push({ id: 'product', manufacturer: 'Maker', material: 'PLA', tare_components });
+  addRoll(vault, { id: 'roll', product_id: 'product', purchased_on: '2026-01-01', packaging: 'spool',
+    initial_g: 1000, tare_components });
+  const timestamp = day => '2026-01-0' + day + 'T00:00:00.000Z';
+  recordEvent(vault, 'roll', { type: 'WEIGHED', gross_g: 330 }, timestamp(2));
+  recordEvent(vault, 'roll', { type: 'SPOOL_CHANGED',
+    tare_components: [{ name: 'Replacement spool', weight_g: 50 }] }, timestamp(3));
+  vault.events.push({ id: 'correction', roll_id: 'roll', timestamp: timestamp(4), type: 'CORRECTED', gross_g: 150, tare_g: 50 });
+
+  const [row] = inventory(decodeVault(encodeVault(vault)));
+  assert.equal(row.remaining, 100);
+  assert.deepEqual(measurements(row.timeline),
+    [{ timestamp: timestamp(2), gross: 150, tare: 50, remaining: 100, corrected: true }]);
+  assert.deepEqual(consumption(row).values, [{ timestamp: timestamp(2), grams: 900, estimated: true }]);
+});
+
 test('tare snapshots, unknown weights, ACE exchanges, consuming and historical inventory', () => {
   const vendor = registry.vendors[0], product = snapshotProduct(vendor, vendor.products[1]);
   const vault = emptyVault();
