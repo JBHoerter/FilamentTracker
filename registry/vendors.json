@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "vendors": [
+    {
+      "id": "sunlu",
+      "name": "SUNLU",
+      "website": "https://www.sunlu.com",
+      "sources": [
+        "Filament Tracker specification v0.5, §4: SUNLU vendor and spool configuration example",
+        "Filament Tracker specification v0.5, §6: reference tare measurements (23 g cardboard ring, 187 g reusable spool)"
+      ],
+      "spool_types": [
+        {
+          "id": "refill-1kg",
+          "name": "1 kg refill",
+          "nominal_weight_g": 1000,
+          "components": [
+            {
+              "name": "Cardboard ring",
+              "weight_g": 23
+            }
+          ]
+        },
+        {
+          "id": "reusable-spool-1kg",
+          "name": "Reusable plastic spool",
+          "components": [
+            {
+              "name": "Plastic spool",
+              "weight_g": 187
+            }
+          ]
+        }
+      ],
+      "products": [
+        {
+          "id": "high-speed-pla-plus-white",
+          "sources": [
+            "Filament Tracker specification v0.5, §4: sample product specifications, barcode, and print profiles; not independently verified"
+          ],
+          "material": "PLA+",
+          "variant": "High Speed",
+          "color": "White",
+          "color_hex": "#FFFFFF",
+          "barcode": "00460330Y",
+          "diameter_mm": 1.75,
+          "nominal_weight_g": 1000,
+          "bed_temperature_c": [
+            50,
+            60
+          ],
+          "print_profiles": [
+            {
+              "speed_mm_s": [
+                50,
+                150
+              ],
+              "nozzle_temperature_c": [
+                200,
+                215
+              ]
+            },
+            {
+              "speed_mm_s": [
+                150,
+                300
+              ],
+              "nozzle_temperature_c": [
+                215,
+                230
+              ]
+            },
+            {
+              "speed_mm_s": [
+                300,
+                600
+              ],
+              "nozzle_temperature_c": [
+                230,
+                260
+              ]
+            }
+          ]
+        },
+        {
+          "id": "refill-pla-plus-white",
+          "sources": [
+            "Filament Tracker specification v0.5, §4: sample product specifications, barcode, and print profiles; not independently verified"
+          ],
+          "material": "PLA+",
+          "variant": "Refill",
+          "color": "White",
+          "color_hex": "#FFFFFF",
+          "barcode": "03360623E2",
+          "diameter_mm": 1.75,
+          "nominal_weight_g": 1000,
+          "spool_type_id": "refill-1kg",
+          "bed_temperature_c": [
+            50,
+            60
+          ],
+          "print_profiles": [
+            {
+              "speed_mm_s": [
+                50,
+                100
+              ],
+              "nozzle_temperature_c": [
+                195,
+                205
+              ]
+            },
+            {
+              "speed_mm_s": [
+                100,
+                300
+              ],
+              "nozzle_temperature_c": [
+                205,
+                220
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+services:
+  app:
+    build: .
+    image: filament-tracker:local
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    environment:
+      CORS_ORIGINS:
+      SESSION_TTL_SECONDS: "${SESSION_TTL_SECONDS:-43200}"
+      AUTH_ATTEMPTS_PER_MINUTE: "${AUTH_ATTEMPTS_PER_MINUTE:-12}"
+    volumes:
+      - filament-data:/data
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: 256m
+
+volumes:
+  filament-data:

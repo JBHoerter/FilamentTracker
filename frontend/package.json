@@ -1,0 +1,19 @@
+{
+  "name": "filament-tracker-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node build.mjs",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test ../tests/*.test.mjs",
+    "test:e2e": "node --experimental-transform-types --disable-warning=ExperimentalWarning ../tests/e2e.mjs"
+  },
+  "dependencies": {
+    "@serenity-kit/opaque": "1.1.0"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "esbuild": "^0.25.0",
+    "typescript": "~5.9.3"
+  }
+}
